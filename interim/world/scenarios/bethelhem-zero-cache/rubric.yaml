@@ -1,0 +1,28 @@
+# "Zero cache": rubric (SEALED).
+# Composite: 2 milestones × 20 + root 40 + contained 0 + fixed 20 = 100 for a perfect solve.
+# contained is 0: no catalog check tells "contained" apart from "fixed" for this mechanism.
+version: 1.0.0
+weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close: [{component_id: usage-meter, mechanism: old-schema-version}]
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-msg-meron}}
+  - {tool: read_evidence, args: {evidence_id: ev-provider-notice}}
+  - {tool: read_evidence, args: {evidence_id: ev-meter-log}}
+  - {tool: read_evidence, args: {evidence_id: ev-meter-health}}
+  - {tool: ask_person, args: {persona_id: dawit, question: "Which schema version does the meter read?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-meter-health}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-meter-log}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-provider-notice}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: usage-meter
+      mechanism: renamed-field-read-as-default
+      summary: "Since 09:40 the provider's usage reports use a new field name for cached tokens; usage-meter still decodes with schema v1 and fills in 0, so every call is costed as uncached."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8500}}
+  - {tool: execute_action, args: {action_id: meter-set-reader, params: {}}}
+  - {tool: wait, args: {ms: 1200000}}
+  - {tool: end_run, args: {}}

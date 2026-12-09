@@ -1,0 +1,259 @@
+# "Old sessions fail": public half. Copperline agent platform (Pi + pi-router).
+#
+# Virtual t=0 is 08:00 Toronto. router-dispatch r15 ships at 10:15 (t=8_100_000). An engineer reports
+# at 12:00 (t=14_400_000); a follow-up at 12:40; the run ends at 13:30 (t=19_800_000).
+# Nothing here names the answer.
+id: bethelhem-effort-field
+version: 1.0.0
+world: {id: software/copperline-routing-bethelhem, version: 1.0.0}
+title: Old sessions fail
+clock_origin: "2026-12-09T08:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: the Copperline agent platform (Pi sessions, the pi-router plugin, dispatch to the model providers)
+    now: "12:00"
+    deadline: "13:30"
+    nothing_paged: true
+    goal: Work out why some sessions keep failing, stop the damage, and leave the platform healthy.
+    reporter: liya
+    team: Ledger engineering
+    channel: agent-platform
+    when: "12:00"
+    saw: Since late morning my long-running Pi session keeps saying a model call failed after retries, but a fresh session on the same repo works fine.
+    impact: That session holds two days of context on the ledger migration, and I lose it if I start over.
+    ask: Why do the old sessions fail when new ones work, and can you fix it without me restarting?
+duration_virtual_ms: 19800000
+seed_policy: {fixed: 7019}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-dispatch-release, at: {t_virtual_ms: 8100000}, effect: {type: worker.deploy, params: {component_id: router-dispatch}}}
+  - {id: b-page, at: {t_virtual_ms: 14400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 16800000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-liya-followup}}
+
+personas:
+  - id: liya
+    role: software-engineer
+    display_name: Liya · Ledger engineer
+    tone: Calm but worried about losing work; reports exactly what her terminal shows.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "My session has been open since Monday morning. It started failing a bit after a quarter past ten."}
+      - {id: f-102, text: "A fresh session I opened at 11:30 on the same repo has had no failures."}
+      - {id: f-103, text: "Two colleagues with sessions open since Monday see the same; people who start a session each morning do not."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [since, open, started, when]}
+      - {fact_id: f-102, when_asked_about: [fresh, new, restart]}
+      - {fact_id: f-103, when_asked_about: [others, colleagues, everyone]}
+    fallback_reply: "I only see what my Pi session prints. What should I look for?"
+    suggested_questions:
+      - {text: "Since when has the session been open?", about: [open]}
+      - {text: "Does a fresh session work?", about: [fresh]}
+      - {text: "Is anyone else affected?", about: [others]}
+    card:
+      background: Backend engineer on the ledger team for three years; keeps one long Pi session per migration.
+      responsibilities: [the ledger schema migration, reviewing ledger pull requests]
+      saw:
+        - {at: "10:20", what: "My session printed 'model call failed after retries' on a simple step and moved on."}
+        - {at: "12:00", what: "Since late morning my long-running Pi session keeps saying a model call failed after retries, but a fresh session on the same repo works fine.", about: [failed, session]}
+      knows:
+        - "Hana's team runs the router and the dispatch to the providers."
+        - "Pi loads its extensions when a session starts."
+      normal:
+        - "My long sessions usually run for days without a failed model call."
+      relationships:
+        - {person: hana, note: "tooling lead; owns pi-router and router-dispatch"}
+  - id: hana
+    role: tooling-lead
+    display_name: Hana · Tooling lead
+    tone: Calm and thorough; explains how dispatch works when asked.
+    knowledge_scope: [f-201, f-202, f-203, f-204]
+    facts:
+      - {id: f-201, text: "router-dispatch r15 went out at 10:15. It sends each call's reasoning effort to the provider, read from the call row."}
+      - {id: f-202, text: "pi-router 0.4 went out on Monday at noon. It tags each call with a reasoning effort; 0.3 did not."}
+      - id: f-203
+        text: >-
+          Sessions started before Monday noon still run pi-router 0.3, so their calls have no effort field.
+          r15 expects one and throws on those rows; after three tries they are dead. Rolling dispatch back to
+          r14 is safe, and dead calls only come back if someone re-drives them after the rollback.
+        requires_evidence_ids: [ev-dispatch-log]
+      - {id: f-204, text: "Re-driving dead calls while r15 runs just kills them again."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [release, released, deploy, deployed, r15]}
+      - {fact_id: f-202, when_asked_about: [plugin, upgrade, version, monday]}
+      - {fact_id: f-203, when_asked_about: [keyerror, error, errors, effort]}
+      - {fact_id: f-204, when_asked_about: [redrive, dead, retry]}
+    fallback_reply: "Dispatch has a few moving parts. Which component and which time?"
+    suggested_questions:
+      - {text: "Did anything ship today?", about: [deployed]}
+      - {text: "What does that KeyError mean?", about: [keyerror]}
+      - {text: "Can we re-drive the dead calls?", about: [redrive]}
+    card:
+      background: Tooling lead at Copperline for five years; owns pi-router releases and router-dispatch.
+      responsibilities: [pi-router and router-dispatch releases, the dispatch on-call]
+      saw:
+        - {at: "10:15", what: "Shipped router-dispatch r15 after review; dispatch throughput looked normal afterwards."}
+      knows:
+        - "Dispatch reads each call from route_requests and sends it to the provider for its tier."
+        - "Engineers are asked to restart long sessions after a plugin release, but many don't."
+      normal:
+        - "On a normal day no LLM call dies in route_requests."
+      relationships:
+        - {person: liya, note: "ledger engineer"}
+
+evidence:
+  - id: ev-msg-liya
+    component_id: pi-sessions
+    kind: message
+    title: Liya · Ledger engineer
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: message.text
+      params:
+        sender: Liya · Ledger engineer
+        text: "Since late morning my long-running Pi session keeps saying a model call failed after retries, but a fresh session on the same repo works fine. It holds two days of context."
+  - id: ev-msg-liya-followup
+    component_id: pi-sessions
+    kind: message
+    title: Liya · Ledger engineer (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Liya · Ledger engineer", text: "It just failed again on a step I need. Should I give up and start a new session?"}}
+  - id: ev-msg-release
+    component_id: router-dispatch
+    kind: message
+    title: "#releases"
+    available_from: {t_virtual_ms: 8100000}
+    generator: {name: message.text, params: {sender: "#releases", text: "router-dispatch r15 rolled out: each call now carries its reasoning effort to the provider."}}
+  - id: ev-session-versions
+    component_id: pi-sessions
+    kind: metric
+    title: Open Pi sessions by plugin version
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [pi-router version, open sessions, oldest session started]
+        rows: [["0.4", "117", "Mon 12:05"], ["0.3", "21", "Fri 16:40"]]
+        note: Pi loads extensions when a session starts.
+  - id: ev-dispatch-log
+    component_id: router-dispatch
+    kind: log
+    title: router-dispatch log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: router-dispatch, last: 20}}
+  - id: ev-dispatch-health
+    component_id: router-dispatch
+    kind: log
+    title: router-dispatch /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: router-dispatch}}
+  - id: ev-requests-depth
+    component_id: route-requests
+    kind: metric
+    title: route_requests pending and dead
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth, params: {component_id: route-requests, from_hour: 8, step_min: 15}}
+  - id: ev-requests-dead
+    component_id: route-requests
+    kind: table_sample
+    title: Latest dead LLM calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.rows, params: {component_id: route-requests, status: dead, limit: 8}}
+  - id: ev-economy-status
+    component_id: economy-api
+    kind: log
+    title: Gemini API status page
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "10:05–10:22  Increased error rates for some requests (resolved)."
+          - "10:22        All systems operational."
+        note: Times in Toronto time.
+  - id: ev-frontier-calls
+    component_id: frontier-api
+    kind: metric
+    title: Frontier calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: frontier-api, from_hour: 8, step_min: 30}}
+  - id: ev-economy-calls
+    component_id: economy-api
+    kind: metric
+    title: Economy calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: economy-api, from_hour: 8, step_min: 30}}
+  - id: ev-floor-state
+    component_id: policy-floor
+    kind: log
+    title: Policy floor state
+    available_from: {t_virtual_ms: 0}
+    generator: {name: gate.state, params: {component_id: policy-floor}}
+  - id: ev-kb-runbook
+    component_id: platform-runbooks
+    kind: log
+    title: pi-router on-call runbook
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-runbooks, doc_id: kb-router-runbook}}
+
+actions:
+  - id: dispatch-rollback
+    component_id: router-dispatch
+    title: Roll back router-dispatch
+    description: Back to release r14 (yesterday).
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: router-dispatch}}
+  - id: dispatch-restart
+    component_id: router-dispatch
+    title: Restart router-dispatch
+    description: Restarts the dispatch process.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: router-dispatch}}
+  - id: dispatch-pause
+    component_id: router-dispatch
+    title: Pause router-dispatch
+    description: Stops dispatching; calls wait as pending.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.pause, params: {component_id: router-dispatch}}
+  - id: requests-redrive
+    component_id: route-requests
+    title: Re-drive dead LLM calls
+    description: Sets every dead call back to pending with attempts 0.
+    target_kinds: [outbox]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: store.redrive, params: {component_id: route-requests}}
+  - id: requests-purge
+    component_id: route-requests
+    title: Purge route_requests
+    description: Deletes every pending and dead LLM call so sessions start fresh. The calls are never answered.
+    target_kinds: [outbox]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: route-requests}}
+  - id: floor-release
+    component_id: policy-floor
+    title: Release the policy floor
+    description: Lets payments/ and auth/ calls run on the economy model to take load off dispatch.
+    target_kinds: [gate]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: true
+    effect: {type: gate.set, params: {component_id: policy-floor, engaged: 0}}

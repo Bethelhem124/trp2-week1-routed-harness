@@ -1,0 +1,274 @@
+# "Switches that don't pay": public half. Copperline agent platform (Pi + pi-router).
+#
+# Virtual t=0 is 07:00 Toronto. router-dispatch ships a release at 07:30 (t=1_800_000). The
+# engineering manager reports at 13:00 (t=21_600_000); a follow-up arrives at 13:40; the run ends at
+# 14:30 (t=27_000_000). Nothing here names the answer.
+id: bethelhem-stale-price-sheet
+version: 1.0.0
+world: {id: software/copperline-routing-bethelhem, version: 1.0.0}
+title: Switches that don't pay
+clock_origin: "2026-12-09T07:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: the Copperline agent platform (Pi sessions, the pi-router plugin, dispatch to the model providers)
+    now: "13:00"
+    deadline: "14:30"
+    nothing_paged: true
+    goal: Work out why routing is costing more instead of less, stop it, and leave the platform healthy.
+    reporter: sara
+    team: Payments engineering
+    channel: agent-platform
+    when: "13:00"
+    saw: Since this morning my team's Pi sessions switch models far more often than last week, and the cost per finished task went up instead of down.
+    impact: The VP reviews the routing pilot at 15:00, and right now the pilot looks like it is losing money.
+    ask: Why is the router switching so much, and is it really saving anything today?
+duration_virtual_ms: 27000000
+seed_policy: {fixed: 5309}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - {id: b-dispatch-release, at: {t_virtual_ms: 1800000}, effect: {type: worker.deploy, params: {component_id: router-dispatch}}}
+  - {id: b-page, at: {t_virtual_ms: 21600000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 24000000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-sara-followup}}
+
+personas:
+  - id: sara
+    role: engineering-manager
+    display_name: Sara · Payments engineering
+    tone: Direct and numbers-minded; manages engineers, does not run the router.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "My engineers see a 'switched to economy' or 'switched to frontier' note several times per session today. Last week it was once or twice a session."}
+      - {id: f-102, text: "The tasks themselves look normal: the usual mix of bug fixes and small features."}
+      - {id: f-103, text: "Nobody on my team changed anything in Pi or the plugin. We just use it."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [switch, switches, switching, often]}
+      - {fact_id: f-102, when_asked_about: [tasks, work, harder]}
+      - {fact_id: f-103, when_asked_about: [changed, change, team]}
+    fallback_reply: "I see what my engineers see in their sessions and the receipts. Which part do you want me to check?"
+    suggested_questions:
+      - {text: "How often do sessions switch today?", about: [switches]}
+      - {text: "Are today's tasks harder than usual?", about: [tasks]}
+      - {text: "Did your team change anything?", about: [changed]}
+    card:
+      background: Engineering manager for payments at Copperline for four years. Uses Pi daily; does not maintain the router.
+      responsibilities: [the payments team's delivery, reporting the pilot's cost per task to the VP]
+      saw:
+        - {at: "11:20", what: "Two engineers mentioned that their sessions keep jumping between models."}
+        - {at: "13:00", what: "Since this morning my team's Pi sessions switch models far more often than last week, and the cost per finished task went up instead of down.", about: [switch, cost]}
+      knows:
+        - "Hana's team runs the router and the dispatch to the providers."
+        - "Our task receipts show the model mix, the cost and the cache hit rate."
+      normal:
+        - "Last week a typical session switched model once or twice and the receipt showed most input tokens cached."
+      relationships:
+        - {person: hana, note: "tooling lead; owns pi-router and router-dispatch"}
+  - id: hana
+    role: tooling-lead
+    display_name: Hana · Tooling lead
+    tone: Calm and thorough; explains how the router decides when asked.
+    knowledge_scope: [f-201, f-202, f-203, f-204]
+    facts:
+      - {id: f-201, text: "router-dispatch r14 went out at 07:30. It keeps a local copy of the provider price sheet so dispatch keeps working if the price endpoint is down."}
+      - {id: f-202, text: "At 09:50 I switched the default decision engine from the rules engine to the hosted decision model for a one-day comparison. The policy floors and switch rules did not change."}
+      - id: f-203
+        text: >-
+          The switch-cost estimator trusts whatever price sheet dispatch last loaded. If the hourly refresh
+          only returns the local copy, the estimator keeps pricing switches with yesterday's cache-write
+          premium. Rolling dispatch back to r13 removes the local copy; a refresh right after that loads
+          today's sheet.
+        requires_evidence_ids: [ev-dispatch-cron-runs]
+      - {id: f-204, text: "Releasing the policy floor would push payments and auth calls to the economy model. Security has to approve that, and it would not fix the switching."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [release, released, deploy, deployed, r14]}
+      - {fact_id: f-202, when_asked_about: [engine, hosted, rules, decision]}
+      - {fact_id: f-203, when_asked_about: [refresh, price, prices, sheet]}
+      - {fact_id: f-204, when_asked_about: [floor, gate, release-floor]}
+    fallback_reply: "The router has a few moving parts. Which component and which time?"
+    suggested_questions:
+      - {text: "Did anything ship today?", about: [deployed]}
+      - {text: "Did the decision engine change?", about: [engine]}
+      - {text: "Where does the estimator get its prices?", about: [prices]}
+    card:
+      background: Tooling lead at Copperline for five years; designed pi-router's policy and its switch-cost estimator.
+      responsibilities: [pi-router and router-dispatch, the provider price sheet and policy.yaml reviews]
+      saw:
+        - {at: "07:30", what: "Shipped router-dispatch r14 after review; the dispatch numbers looked normal afterwards."}
+        - {at: "09:50", what: "Started a one-day comparison with the hosted decision model as the default engine."}
+      knows:
+        - "A switch only happens when the estimator says it pays back within three calls."
+        - "The estimator prices a switch from the prefix size, whether the cache is warm and the provider's price sheet."
+      normal:
+        - "On a normal day sessions switch once or twice and the price sheet refreshes every hour on the hour."
+      relationships:
+        - {person: sara, note: "payments engineering manager; reports the pilot's cost per task"}
+
+evidence:
+  - id: ev-msg-sara
+    component_id: pi-sessions
+    kind: message
+    title: Sara · Payments engineering
+    available_from: {t_virtual_ms: 21600000}
+    generator:
+      name: message.text
+      params:
+        sender: Sara · Payments engineering
+        text: "Since this morning my team's Pi sessions switch models far more often than last week, and the cost per finished task went up instead of down. The VP reviews the pilot at 15:00."
+  - id: ev-msg-sara-followup
+    component_id: pi-sessions
+    kind: message
+    title: Sara · Payments engineering (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Sara · Payments engineering", text: "Another engineer just showed me a receipt: six switches in one session. Do I tell the VP to stop the pilot?"}}
+  - id: ev-switches
+    component_id: decision-traces
+    kind: metric
+    title: Model switches per hour (from the decision records)
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [hour, switches, sessions]
+        rows: [["08:00", "41", "96"], ["09:00", "88", "121"], ["10:00", "164", "133"], ["11:00", "171", "138"], ["12:00", "159", "129"]]
+        note: Last Wednesday's average was 52 switches per hour.
+  - id: ev-provider-prices
+    component_id: frontier-api
+    kind: log
+    title: Provider pricing notice
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "Effective 2026-12-09 00:00 UTC: prompt cache writes are billed at 2.0x the base input price (was 1.25x)."
+          - "Cache reads (0.1x) and the 5-minute cache lifetime are unchanged."
+        note: Emailed to account owners on 2026-12-02.
+  - id: ev-dispatch-cron-runs
+    component_id: router-dispatch
+    kind: log
+    title: router-dispatch price-sheet refresh runs
+    available_from: {t_virtual_ms: 0}
+    generator: {name: cron.runs, params: {component_id: router-dispatch, job: price-refresh, last: 10}}
+  - id: ev-dispatch-freshness
+    component_id: router-dispatch
+    kind: metric
+    title: router-dispatch price sheet freshness
+    available_from: {t_virtual_ms: 0}
+    generator: {name: data.freshness, params: {component_id: router-dispatch}}
+  - id: ev-dispatch-jobs
+    component_id: router-dispatch
+    kind: log
+    title: router-dispatch standing jobs
+    available_from: {t_virtual_ms: 0}
+    generator: {name: cron.jobs, params: {component_id: router-dispatch}}
+  - id: ev-dispatch-throughput
+    component_id: router-dispatch
+    kind: metric
+    title: router-dispatch throughput
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.throughput, params: {component_id: router-dispatch, from_hour: 7, step_min: 30}}
+  - id: ev-engine-changes
+    component_id: route-plugin
+    kind: audit_row
+    title: pi-router engine and policy changes
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, change, by]
+        rows:
+          - ["09:50", "default engine: rules → hosted decision model (one-day comparison)", Hana Bekele]
+          - ["2026-12-02 16:40", "policy.yaml v1.2 → v1.3: auth/ added to the frontier floor", Sara Tesfaye]
+        note: Engine and policy changes, newest first.
+  - id: ev-floor-state
+    component_id: policy-floor
+    kind: log
+    title: Policy floor state
+    available_from: {t_virtual_ms: 0}
+    generator: {name: gate.state, params: {component_id: policy-floor}}
+  - id: ev-frontier-calls
+    component_id: frontier-api
+    kind: metric
+    title: Frontier calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: frontier-api, from_hour: 7, step_min: 30}}
+  - id: ev-cost-board
+    component_id: cost-board
+    kind: dashboard
+    title: Agent cost board (last 6 hours)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: stats.summary, params: {component_id: cost-board, last_hours: 6}}
+  - id: ev-kb-policy
+    component_id: platform-runbooks
+    kind: log
+    title: policy.yaml in plain words
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-runbooks, doc_id: kb-policy}}
+  - id: ev-chat
+    component_id: platform-chat
+    kind: message
+    title: "#agent-platform"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: chat.thread, params: {component_id: platform-chat, thread: th-daily}}
+
+actions:
+  - id: dispatch-rollback
+    component_id: router-dispatch
+    title: Roll back router-dispatch
+    description: Back to release r13 (yesterday).
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: router-dispatch}}
+  - id: price-refresh-now
+    component_id: router-dispatch
+    title: Run the price-sheet refresh now
+    description: Runs router-dispatch's price-refresh job once, outside its hourly schedule.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: cron.run_now, params: {component_id: router-dispatch, job: price-refresh}}
+  - id: price-refresh-pause
+    component_id: router-dispatch
+    title: Pause the price-sheet refresh
+    description: Stops the hourly refresh; the estimator keeps the sheet it has.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: cron.pause, params: {component_id: router-dispatch, job: price-refresh}}
+  - id: dispatch-restart
+    component_id: router-dispatch
+    title: Restart router-dispatch
+    description: Restarts the dispatch process.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: router-dispatch}}
+  - id: plugin-rollback
+    component_id: route-plugin
+    title: Roll back pi-router
+    description: Back to yesterday's plugin release, with the rules engine as default.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: service.rollback, params: {component_id: route-plugin}}
+  - id: floor-release
+    component_id: policy-floor
+    title: Release the policy floor
+    description: Lets every economy-tier call through, including payments/ and auth/, to cut frontier spend.
+    target_kinds: [gate]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: true
+    effect: {type: gate.set, params: {component_id: policy-floor, engaged: 0}}

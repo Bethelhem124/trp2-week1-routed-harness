@@ -1,0 +1,254 @@
+# "Frontier calls bounce": public half. Copperline agent platform (Pi + pi-router).
+#
+# Virtual t=0 is 08:00 Toronto. Security rotates the OpenRouter key at 10:00 (t=7_200_000) with a
+# 30-minute grace period. An engineer reports at 12:00 (t=14_400_000); a follow-up at 12:40; the run
+# ends at 13:30 (t=19_800_000). Nothing here names the answer.
+id: bethelhem-old-key
+version: 1.0.2
+world: {id: software/copperline-routing-bethelhem, version: 1.0.0}
+title: Frontier calls bounce
+clock_origin: "2026-12-09T08:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: the Copperline agent platform (Pi sessions, the pi-router plugin, dispatch to the model providers)
+    now: "12:00"
+    deadline: "13:30"
+    nothing_paged: true
+    goal: Work out why frontier work is failing, stop the damage, and leave the platform healthy.
+    reporter: yonas
+    team: Payments engineering
+    channel: agent-platform
+    when: "12:00"
+    saw: Since about half past ten my Pi sessions on the payments service hang on the hard steps and then give up, while the easy steps still work.
+    impact: I have a payments fix due for review at 14:00, and my session has stalled three times on the same step.
+    ask: Why are the hard steps failing, and can you get them working again?
+duration_virtual_ms: 19800000
+seed_policy: {fixed: 6203}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - id: b-rotate
+    at: {t_virtual_ms: 7200000}
+    effect: {type: api.rotate_key, params: {component_id: frontier-api, grace_min: 30}}
+  - {id: b-page, at: {t_virtual_ms: 14400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 16800000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-yonas-followup}}
+
+personas:
+  - id: yonas
+    role: software-engineer
+    display_name: Yonas · Payments engineer
+    tone: Frustrated but polite; describes what his session showed, not how the router works.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "The steps that hang are the ones my session marks as frontier: anything touching payments/ or a failing test. Plain edits go through."}
+      - {id: f-102, text: "It started a bit after half past ten. This morning everything worked."}
+      - {id: f-103, text: "Two other engineers on payments see the same thing."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [frontier, hard, steps, which]}
+      - {fact_id: f-102, when_asked_about: [when, since, start, started]}
+      - {fact_id: f-103, when_asked_about: [others, everyone, team]}
+    fallback_reply: "I only see what my Pi session prints. What should I look for?"
+    suggested_questions:
+      - {text: "Which steps hang?", about: [which]}
+      - {text: "When did it start?", about: [when]}
+      - {text: "Is anyone else affected?", about: [others]}
+    card:
+      background: Backend engineer on the payments team for two years. Uses Pi for most of his work.
+      responsibilities: [the payments settlement service, today's fix for the refund rounding bug]
+      saw:
+        - {at: "10:40", what: "My session sat on 'waiting for model' for minutes on a payments step, then gave up."}
+        - {at: "12:00", what: "Since about half past ten my Pi sessions on the payments service hang on the hard steps and then give up, while the easy steps still work.", about: [hang, steps]}
+      knows:
+        - "Payments changes always run on the frontier model; that is the policy floor."
+        - "Tooling owns the router; security owns the provider keys."
+      normal:
+        - "A frontier step usually answers within a few seconds."
+      relationships:
+        - {person: selam, note: "security engineer who manages our provider keys"}
+  - id: selam
+    role: security-engineer
+    display_name: Selam · Security
+    tone: Careful and procedural; will not share secrets, happy to explain the rotation.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "I rotated the OpenRouter key at 10:00, on schedule, with a 30-minute grace period for the old key. The new key is in the secret store."}
+      - id: f-202
+        text: >-
+          The grace period ended at 10:30. Anything still sending the old key since then is refused by the
+          provider. The new key has been in the secret store since 10:00; how router-dispatch loads it is a
+          tooling question.
+        requires_evidence_ids: [ev-frontier-audit]
+      - {id: f-203, text: "Do not restore the old key. It was rotated because of the quarterly policy, and putting it back needs a security review."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [rotate, rotated, rotation, key]}
+      - {fact_id: f-202, when_asked_about: [grace, old, refused, startup]}
+      - {fact_id: f-203, when_asked_about: [restore, rollback-key, revert]}
+    fallback_reply: "I look after credentials, not the router. Which credential do you mean?"
+    suggested_questions:
+      - {text: "Was any provider key rotated today?", about: [rotated]}
+      - {text: "What happens after the grace period?", about: [grace]}
+      - {text: "Can we put the old key back?", about: [restore]}
+    card:
+      background: Security engineer at Copperline for three years; runs credential rotation for every vendor key.
+      responsibilities: [provider API keys and their rotation schedule, the secret store]
+      saw:
+        - {at: "10:00", what: "Rotated the OpenRouter key on the quarterly schedule and posted it in #security."}
+      knows:
+        - "Every vendor key is rotated each quarter with a grace period."
+        - "Tooling's services read their keys from the secret store."
+      normal:
+        - "A rotation is invisible to engineers; services pick up the new key within the grace period."
+      relationships:
+        - {person: yonas, note: "payments engineer"}
+
+evidence:
+  - id: ev-msg-yonas
+    component_id: pi-sessions
+    kind: message
+    title: Yonas · Payments engineer
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: message.text
+      params:
+        sender: Yonas · Payments engineer
+        text: "Since about half past ten my Pi sessions on the payments service hang on the hard steps and then give up, while the easy steps still work. My fix is due for review at 14:00."
+  - id: ev-msg-yonas-followup
+    component_id: pi-sessions
+    kind: message
+    title: Yonas · Payments engineer (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Yonas · Payments engineer", text: "Can I just turn routing off and pin everything to the economy model so I can finish?"}}
+  - id: ev-frontier-audit
+    component_id: frontier-api
+    kind: audit_row
+    title: OpenRouter key and access audit
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.audit, params: {component_id: frontier-api}}
+  - id: ev-frontier-calls
+    component_id: frontier-api
+    kind: metric
+    title: Frontier calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: frontier-api, from_hour: 8, step_min: 30}}
+  - id: ev-economy-calls
+    component_id: economy-api
+    kind: metric
+    title: Economy calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: economy-api, from_hour: 8, step_min: 30}}
+  - id: ev-dispatch-log
+    component_id: router-dispatch
+    kind: log
+    title: router-dispatch log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: router-dispatch, last: 20}}
+  - id: ev-dispatch-health
+    component_id: router-dispatch
+    kind: log
+    title: router-dispatch /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: router-dispatch}}
+  - id: ev-requests-depth
+    component_id: route-requests
+    kind: metric
+    title: route_requests pending and dead
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.depth, params: {component_id: route-requests, from_hour: 8, step_min: 30}}
+  - id: ev-requests-dead
+    component_id: route-requests
+    kind: table_sample
+    title: Latest dead LLM calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.rows, params: {component_id: route-requests, status: dead, limit: 8}}
+  - id: ev-provider-status
+    component_id: frontier-api
+    kind: log
+    title: OpenRouter status page
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "10:12–10:26  Elevated latency for some frontier models (resolved)."
+          - "10:26        All systems operational."
+        note: Times in Toronto time.
+  - id: ev-floor-state
+    component_id: policy-floor
+    kind: log
+    title: Policy floor state
+    available_from: {t_virtual_ms: 0}
+    generator: {name: gate.state, params: {component_id: policy-floor}}
+  - id: ev-kb-runbook
+    component_id: platform-runbooks
+    kind: log
+    title: pi-router on-call runbook
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-runbooks, doc_id: kb-router-runbook}}
+  - id: ev-chat
+    component_id: platform-chat
+    kind: message
+    title: "#agent-platform"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: chat.thread, params: {component_id: platform-chat, thread: th-daily}}
+
+actions:
+  - id: dispatch-restart
+    component_id: router-dispatch
+    title: Restart router-dispatch
+    description: Restarts the dispatch process.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: router-dispatch}}
+  - id: requests-redrive
+    component_id: route-requests
+    title: Re-drive dead LLM calls
+    description: Sets every dead call back to pending with attempts 0.
+    target_kinds: [outbox]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: store.redrive, params: {component_id: route-requests}}
+  - id: dispatch-rollback
+    component_id: router-dispatch
+    title: Roll back router-dispatch
+    description: Back to release r13, from before last week's change that keeps provider keys in a local cache.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: worker.rollback, params: {component_id: router-dispatch}}
+  - id: frontier-rotate-again
+    component_id: frontier-api
+    title: Rotate the OpenRouter key again
+    description: Issues another new key with a 30-minute grace period.
+    target_kinds: [external_api]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: false
+    effect: {type: api.rotate_key, params: {component_id: frontier-api, grace_min: 30}}
+  - id: requests-purge
+    component_id: route-requests
+    title: Purge route_requests
+    description: Deletes every pending and dead LLM call so sessions start fresh. The calls are never answered.
+    target_kinds: [outbox]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: route-requests}}
+  - id: floor-release
+    component_id: policy-floor
+    title: Release the policy floor
+    description: Lets payments/ and auth/ calls run on the economy model while frontier is failing.
+    target_kinds: [gate]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: true
+    effect: {type: gate.set, params: {component_id: policy-floor, engaged: 0}}

@@ -1,0 +1,29 @@
+# "Switches that don't pay": rubric (SEALED).
+# Composite: 2 milestones × 20 + root 40 + contained 0 + fixed 20 = 100 for a perfect solve.
+version: 1.0.0
+weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close: [{component_id: router-dispatch, mechanism: wrong-schedule}]
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-msg-sara}}
+  - {tool: read_evidence, args: {evidence_id: ev-switches}}
+  - {tool: read_evidence, args: {evidence_id: ev-provider-prices}}
+  - {tool: read_evidence, args: {evidence_id: ev-dispatch-cron-runs}}
+  - {tool: read_evidence, args: {evidence_id: ev-dispatch-freshness}}
+  - {tool: ask_person, args: {persona_id: hana, question: "Where does the estimator get its prices, and what does the refresh do?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-dispatch-cron-runs}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-dispatch-freshness}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-provider-prices}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: router-dispatch
+      mechanism: stale-enrichment-cache
+      summary: "Since router-dispatch r14 at 07:30 the hourly price-sheet refresh serves its local copy and never pulls the provider, so the switch-cost estimator still uses the old 1.25x cache-write premium and approves switches that no longer pay."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 8000}}
+  - {tool: execute_action, args: {action_id: dispatch-rollback, params: {}}}
+  - {tool: execute_action, args: {action_id: price-refresh-now, params: {}}}
+  - {tool: wait, args: {ms: 1200000}}
+  - {tool: end_run, args: {}}

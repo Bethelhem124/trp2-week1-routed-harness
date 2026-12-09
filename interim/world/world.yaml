@@ -1,0 +1,804 @@
+# Copperline agent platform: how Copperline's engineers run the Pi coding agent with the
+# pi-router plugin, which picks a model and reasoning effort for each LLM call and sub-task.
+# A healthy world: it holds no fault. Scenarios plant faults on top of it.
+#
+# Request flow: engineers' Pi sessions hand each LLM call to the router plugin, which writes it to
+# the route-requests outbox tagged with its task area (task) and the tier the policy chose
+# (channel). The policy-floor gate holds economy-tier calls on sensitive paths for re-routing.
+# router-dispatch drains the outbox and sends each call to the provider for its tier.
+# Usage flow: providers report token usage (cached, uncached, output) into usage-events; the
+# usage-meter turns it into cost records for the FinOps ingest API and the cost board.
+# Trace flow: every routing decision is one JSONL record on decision-traces; the trace sink writes
+# hourly files, the routing-decisions table reads them and the routing dashboard counts them.
+# World v2: the original blocks are built-in units; policy-router and llm-api are composed software components.
+id: software/copperline-routing-bethelhem
+version: 1.0.0
+domain: software
+title: Copperline agent platform (Pi + pi-router)
+description: 'Copperline is a payments company in Toronto with 220 engineers. Most coding work runs through
+
+  the **Pi** coding agent, pinned to one version by the internal tooling team. Since the pilot,
+
+  Pi sessions load **pi-router**, a plugin that decides, call by call and sub-task by sub-task,
+
+  which model and how much reasoning effort handles the next piece of work.
+
+
+  pi-router has three parts. A **decision engine** suggests a tier (frontier or economy) with a
+
+  confidence: either a rules engine on session signals (failed commands, failing tests, repeated
+
+  edits) or a hosted decision model. A **policy file** (policy.yaml, owned by the tooling team and
+
+  readable by non-engineers) decides: allowed models, a cost ceiling per task, minimum tiers for
+
+  sensitive paths (payments/ and auth/), and when to step up, step down or not switch at all. A
+
+  **switch-cost estimator** prices every switch before it happens, from the prefix size, whether
+
+  the provider''s prompt cache is still warm and the provider''s price sheet.
+
+
+  Two providers serve the pool: a frontier model through the OpenRouter gateway and an economy
+
+  model through the Gemini API. Both bill a cached prefix at a fraction of the normal input price
+
+  and charge more to write a new cache, so a switch on a warm session costs more than staying.
+
+
+  Every decision is written as one JSONL record (engine input and output, the policy rule that
+
+  fired, the stay and switch estimates, the usage the provider reported). FinOps reads cost from
+
+  the cost board; the tooling team reads the routing dashboard and the traces; engineers type
+
+  /route to see why a model was chosen, and /route off to pin a single model.
+
+  '
+components:
+- id: pi-sessions
+  use: builtin/ui_app@1
+  title: Pi sessions (engineers)
+  fidelity: simulated
+  layout:
+    col: 0
+    row: 1
+  props:
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    team: product-eng
+    label: UI APP · PI CLI
+    stat: 140 active sessions
+    config:
+    - - Harness
+      - Pi (pinned version, in a container)
+    - - Plugin
+      - pi-router
+    - - Commands
+      - /route, /route off
+    card:
+      purpose: Engineers run the Pi coding agent in containers for most of their work; each session loads
+        the pi-router plugin.
+      owner: product engineering teams
+      quirks:
+      - Long debugging sessions often pass 50,000 tokens of context.
+      - Pi compacts a session when it nears the model's context window.
+- id: route-plugin
+  use: builtin/service@1
+  title: pi-router plugin
+  fidelity: simulated
+  layout:
+    col: 1
+    row: 1
+  props:
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    team: tooling
+    label: SERVICE · PI PLUGIN
+    stat: 2 engines loaded
+    config:
+    - - Engines
+      - rules (no LLM), hosted decision model
+    - - Policy
+      - policy.yaml v1.3
+    - - Estimator
+      - prefix size × cache state × price sheet
+    - - Levels
+      - per LLM call, per sub-task
+    card:
+      purpose: Reads the session, asks the active decision engine for a tier, applies policy.yaml and
+        the switch-cost estimate, then tags each LLM call with its task area and tier.
+      owner: tooling team
+      quirks:
+      - The engine's answer is advice; policy floors are applied after it.
+      - A switch is only allowed when the estimator says it pays back.
+- id: route-requests
+  use: builtin/outbox@1
+  title: route_requests
+  fidelity: simulated
+  layout:
+    col: 2
+    row: 1
+  props:
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    team: tooling
+    label: OUTBOX · LLM CALLS
+    stat: pending 3
+    config:
+    - - Holds
+      - one row per LLM call to dispatch
+    - - Tags
+      - task area, tier, decided by
+    - - Dead after
+      - 3 attempts
+    first_id: 500000
+    max_attempts: 3
+    retry_after_min: 1
+    backoff: linear
+    producers:
+    - id: sessions-general
+      per_min: 30
+      attrs:
+        task: general
+        source: automated
+    - id: sessions-payments
+      per_min: 8
+      attrs:
+        task: payments
+        source: automated
+    - id: sessions-auth
+      per_min: 4
+      attrs:
+        task: auth
+        source: automated
+    - id: engineer-pinned
+      per_min: 3
+      attrs:
+        task: general
+        source: manual
+    mix:
+      channel:
+        frontier: 4000
+        economy: 6000
+    card:
+      purpose: One row per LLM call the router has decided, tagged with the task area, the tier and whether
+        the engine (automated) or an engineer's pin (manual) chose it.
+      owner: tooling team
+      schedule: drained continuously by router-dispatch
+      quirks:
+      - Most general calls go to the economy tier; that is the point of routing.
+- id: policy-floor
+  use: builtin/gate@1
+  title: policy floor (sensitive paths)
+  fidelity: simulated
+  layout:
+    col: 2
+    row: 0
+  props:
+    ports:
+    - id: out
+      direction: out
+    team: security
+    label: GATE · POLICY FLOOR
+    stat: engaged
+    config:
+    - - Rule
+      - 'payments/ and auth/: frontier tier minimum'
+    - - Holds
+      - engine-chosen calls until re-routed
+    - - Set by
+      - policy.yaml
+    target: router-dispatch
+    holds:
+      source:
+      - automated
+      task:
+      - payments
+      - auth
+      channel:
+      - economy
+    engaged: 1
+    card:
+      purpose: Enforces the policy floor. While engaged, engine-chosen economy-tier calls on payments/
+        or auth/ wait for a frontier re-route instead of going to the economy model.
+      owner: security team (rule), tooling team (code)
+      quirks:
+      - Engaged at all times since the pilot.
+      - Calls an engineer pinned by hand are not held.
+- id: router-dispatch
+  use: builtin/worker@1
+  title: router-dispatch
+  fidelity: simulated
+  layout:
+    col: 3
+    row: 1
+  props:
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    team: tooling
+    label: WORKER · DISPATCH
+    stat: 1 replica
+    config:
+    - - Drains
+      - route_requests
+    - - Routes
+      - frontier → OpenRouter, economy → Gemini
+    - - Price sheet
+      - refreshed hourly
+    source: route-requests
+    target: frontier-api
+    routes:
+      channel:
+        frontier: frontier-api
+        economy: economy-api
+    batch_per_min: 120
+    jobs:
+    - id: price-refresh
+      every_min: 60
+      do: refresh
+      provider: frontier-api
+    card:
+      purpose: Sends each LLM call to the provider for its tier and keeps the provider price sheet and
+        cache rules the estimator uses.
+      owner: tooling team
+      schedule: price sheet refreshed every hour
+- id: frontier-api
+  use: builtin/external_api@1
+  title: Frontier model (via OpenRouter)
+  fidelity: simulated
+  layout:
+    col: 4
+    row: 0
+  props:
+    ports:
+    - id: in
+      direction: in
+    team: vendor
+    label: EXTERNAL API · FRONTIER
+    stat: p50 2.1 s per call
+    config:
+    - - Gateway
+      - OpenRouter
+    - - Cache read
+      - 0.1 × input price
+    - - Cache write
+      - 1.25 × input price
+    - - Cache lifetime
+      - 5 min
+    key_version: 3
+    card:
+      purpose: The strongest model in the pool, used for hard steps and sensitive paths; configuration
+        A pins every call to it.
+      owner: vendor; key owned by the tooling team
+      quirks:
+      - The cache is lost after five idle minutes.
+- id: economy-api
+  use: builtin/external_api@1
+  title: Economy model (Gemini API)
+  fidelity: simulated
+  layout:
+    col: 4
+    row: 2
+  props:
+    ports:
+    - id: in
+      direction: in
+    team: vendor
+    label: EXTERNAL API · ECONOMY
+    stat: p50 0.9 s per call
+    config:
+    - - Provider
+      - Google Gemini API
+    - - Price
+      - about 1/8 of frontier per token
+    - - Caching
+      - implicit prefix cache
+    key_version: 1
+    card:
+      purpose: The cheap model in the pool, used for routine steps; configuration B pins every call to
+        it.
+      owner: vendor; key owned by the tooling team
+      quirks:
+      - Short prompts are not cached at all; that is the provider's rule.
+- id: usage-events
+  use: builtin/queue@1
+  title: usage_events
+  fidelity: simulated
+  layout:
+    col: 5
+    row: 1
+  props:
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    team: tooling
+    label: QUEUE · PROVIDER USAGE
+    stat: depth 4
+    config:
+    - - Holds
+      - 'one usage report per call: cached, uncached, output tokens'
+    - - Max receives
+      - '5'
+    first_id: 800000
+    max_attempts: 5
+    producers:
+    - id: frontier-usage
+      per_min: 18
+      attrs:
+        channel: frontier
+        source: automated
+    - id: economy-usage
+      per_min: 27
+      attrs:
+        channel: economy
+        source: automated
+    card:
+      purpose: Each provider response's reported token usage, queued for metering.
+      owner: tooling team
+- id: usage-meter
+  use: builtin/worker@1
+  title: usage-meter
+  fidelity: simulated
+  layout:
+    col: 6
+    row: 1
+  props:
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    team: tooling
+    label: WORKER · METERING
+    stat: 1 replica
+    config:
+    - - Reads
+      - usage_events (provider usage schema)
+    - - Writes
+      - cost records to FinOps
+    - - Prices
+      - from the hourly price sheet
+    source: usage-events
+    target: finops-ingest
+    batch_per_min: 120
+    card:
+      purpose: Turns each usage report into a cost record (cached input, uncached input, output) and feeds
+        the receipts, the cost board and FinOps.
+      owner: tooling team
+- id: finops-ingest
+  use: builtin/external_api@1
+  title: FinOps cost ingest
+  fidelity: simulated
+  layout:
+    col: 7
+    row: 1
+  props:
+    ports:
+    - id: in
+      direction: in
+    team: finops
+    label: EXTERNAL API · FINOPS
+    stat: 99.9% accepted
+    config:
+    - - Receives
+      - cost records per call
+    - - Budget alert
+      - daily agent spend > CAD 2,400
+    card:
+      purpose: Copperline's cost system; it keeps the agent bill per team and raises the budget alert.
+      owner: FinOps
+- id: cost-board
+  use: builtin/stats_board@1
+  title: Agent cost board
+  fidelity: simulated
+  layout:
+    col: 7
+    row: 0
+  props:
+    ports:
+    - id: in
+      direction: in
+    team: finops
+    label: STATS BOARD · COST
+    sources:
+    - route-requests
+    - usage-events
+    - frontier-api
+    - economy-api
+    window_hours: 24
+    card:
+      purpose: Calls per tier, usage reports and provider deliveries over the last 24 hours; the VP of
+        Engineering's weekly cost review starts here.
+      owner: FinOps
+- id: decision-traces
+  use: builtin/message_log@1
+  title: router.decisions
+  fidelity: simulated
+  layout:
+    col: 1
+    row: 3
+  props:
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    team: tooling
+    label: MESSAGE LOG · TRACES
+    stat: 2 partitions
+    partitions: 2
+    rate_per_min: 20
+    retention_hours: 72
+    card:
+      purpose: One JSONL record per routing decision - engine input and output, the policy rule that fired,
+        stay and switch estimates, reported usage, task outcome.
+      owner: tooling team
+- id: trace-sink
+  use: builtin/object_store@1
+  title: trace-sink
+  fidelity: simulated
+  layout:
+    col: 2
+    row: 3
+  props:
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    team: tooling
+    label: OBJECT STORE · SINK
+    role: sink
+    source: decision-traces
+    files: hourly_parquet
+    card:
+      purpose: Writes the decision records into one file per hour so past runs can be replayed against
+        a new policy.
+      owner: tooling team
+- id: decisions-table
+  use: builtin/table@1
+  title: routing.decisions
+  fidelity: simulated
+  layout:
+    col: 3
+    row: 3
+  props:
+    ports:
+    - id: in
+      direction: in
+    - id: out
+      direction: out
+    team: tooling
+    label: TABLE
+    source: trace-sink
+    partitioned_by: hour
+    card:
+      purpose: The decision records as a table, one partition per hour; /route and the receipts read it.
+      owner: tooling team
+      schedule: a new partition each hour
+- id: routing-dashboard
+  use: builtin/dashboard@1
+  title: Routing decisions
+  fidelity: simulated
+  layout:
+    col: 4
+    row: 3
+  props:
+    ports:
+    - id: in
+      direction: in
+    team: tooling
+    label: DASHBOARD
+    source: decisions-table
+    metric: routing decisions
+    ratio_bp: 10000
+    card:
+      purpose: Routing decisions per hour; the tooling team checks it each morning next to the cost board.
+      owner: tooling team
+- id: trace-trim
+  use: builtin/scheduled_job@1
+  title: trace-trim
+  fidelity: simulated
+  layout:
+    col: 0
+    row: 3
+  props:
+    ports:
+    - id: out
+      direction: out
+    team: tooling
+    label: SCHEDULED JOB
+    target: decision-traces
+    minute: 20
+    keep_minutes: 4320
+    runs_as: svc-trace-trim
+    card:
+      purpose: Deletes decision records older than three days from the log, once an hour; the hourly files
+        keep them longer.
+      owner: tooling team
+      schedule: every hour at :20
+- id: route-audit
+  use: builtin/audit_log@1
+  title: router admin audit
+  fidelity: simulated
+  layout:
+    col: 1
+    row: 0
+  props:
+    ports:
+    - id: in
+      direction: in
+    team: tooling
+    label: AUDIT LOG
+    staff:
+    - Hana Bekele
+    - Dawit Alemu
+    - Sara Tesfaye
+    card:
+      purpose: Who changed policy.yaml, switched an engine or turned routing off, and when.
+      owner: tooling team
+- id: platform-runbooks
+  use: builtin/knowledge_base@1
+  title: Agent platform runbooks
+  fidelity: simulated
+  layout:
+    col: 0
+    row: 0
+  props:
+    ports:
+    - id: out
+      direction: out
+    team: tooling
+    label: KNOWLEDGE BASE
+    card:
+      purpose: The tooling team's runbooks and notes for the router, the providers and the policy.
+      owner: tooling team
+    docs:
+    - id: kb-router-runbook
+      title: pi-router on-call runbook
+      kind: runbook
+      owner: tooling team
+      updated: '2026-11-28'
+      status: current
+      keywords:
+      - router
+      - route
+      - cost
+      - switch
+      - rollback
+      lines:
+      - Start with the cost board and the routing dashboard, then read the decision records for the hour
+        in question.
+      - /route explains the last decisions; /route off pins every session to the frontier model.
+      - Never lower a policy floor to cut cost; floors change only through a reviewed policy.yaml.
+    - id: kb-provider-caching
+      title: How our providers cache prompts
+      kind: note
+      owner: tooling team
+      updated: '2026-12-01'
+      status: current
+      keywords:
+      - cache
+      - prices
+      - ttl
+      - provider
+      lines:
+      - 'Frontier: cache reads at 0.1x input, cache writes at 1.25x input, cache lifetime 5 minutes.'
+      - 'Economy: implicit prefix caching; short prompts are not cached.'
+      - A new model cannot read another model's cache; a compaction rewrites the prefix and starts a new
+        cache.
+    - id: kb-policy
+      title: policy.yaml in plain words
+      kind: policy
+      owner: tooling team
+      updated: '2026-11-30'
+      status: current
+      keywords:
+      - policy
+      - floor
+      - payments
+      - auth
+      - ceiling
+      lines:
+      - payments/ and auth/ never go below the frontier tier, whatever the engine suggests.
+      - 'Cost ceiling per task: CAD 4. Step up after two failed test runs or three edits to one region.'
+      - Do not switch while the cache is warm unless the estimate pays back within three calls.
+- id: platform-chat
+  use: builtin/chat@1
+  title: '#agent-platform'
+  fidelity: simulated
+  layout:
+    col: 0
+    row: 2
+  props:
+    ports:
+    - id: out
+      direction: out
+    team: tooling
+    label: CHAT
+    card:
+      purpose: Where engineers, the tooling team and FinOps talk about the agent platform day to day.
+      owner: tooling team
+    threads:
+    - id: th-daily
+      title: '#agent-platform'
+      messages:
+      - at_min: 5
+        sender: Hana Bekele
+        text: Morning. Cost board and routing dashboard look normal for the weekend.
+      - at_min: 40
+        sender: Dawit Alemu
+        text: 'Reminder: policy.yaml changes go through review, even small ones.'
+- id: ci-evals
+  use: builtin/worker@1
+  title: ci-evals (Harbor)
+  fidelity: simulated
+  layout:
+    col: 5
+    row: 3
+  props:
+    ports:
+    - id: out
+      direction: out
+    team: tooling
+    label: WORKER · CI
+    stat: nightly
+    config:
+    - - Runs
+      - Harbor + SWE-rebench, configurations A, B and Best
+    - - Schedule
+      - nightly 02:00
+    - - Output
+      - runs/, traces/
+    card:
+      purpose: Nightly evaluation of the router against pinned baselines on held-out SWE-rebench tasks.
+      owner: tooling team
+      schedule: nightly at 02:00
+- id: policy-router
+  use: software/model-router@1.0.0
+  title: Policy router (tier floors)
+  layout:
+    col: 1
+    row: 2
+  props:
+    floor_paths:
+    - payments
+    - auth
+    floor_tier: 3
+    default_tier: 1
+- id: llm-api
+  use: software/llm-provider@1.0.0
+  title: LLM provider API (model tiers)
+  layout:
+    col: 2
+    row: 2
+  props:
+    premium_price: 300
+    economy_price: 38
+    cached_price_bp: 1000
+connectors:
+- id: c-sessions-plugin
+  from: pi-sessions.out
+  to: route-plugin.in
+  kind: query
+  protocol: http
+- id: c-plugin-requests
+  from: route-plugin.out
+  to: route-requests.in
+  kind: query
+  protocol: sql
+- id: c-requests-dispatch
+  from: route-requests.out
+  to: router-dispatch.in
+  kind: query
+  protocol: sql
+- id: c-floor-dispatch
+  from: policy-floor.out
+  to: router-dispatch.in
+  kind: query
+  protocol: http
+- id: c-dispatch-frontier
+  from: router-dispatch.out
+  to: frontier-api.in
+  kind: query
+  protocol: rest
+- id: c-dispatch-economy
+  from: router-dispatch.out
+  to: economy-api.in
+  kind: query
+  protocol: rest
+- id: c-usage-meter
+  from: usage-events.out
+  to: usage-meter.in
+  kind: query
+  protocol: sqs
+- id: c-meter-finops
+  from: usage-meter.out
+  to: finops-ingest.in
+  kind: query
+  protocol: rest
+- id: c-requests-board
+  from: route-requests.out
+  to: cost-board.in
+  kind: query
+  protocol: sql
+- id: c-usage-board
+  from: usage-events.out
+  to: cost-board.in
+  kind: query
+  protocol: sqs
+- id: c-plugin-traces
+  from: route-plugin.out
+  to: decision-traces.in
+  kind: stream
+  protocol: kafka
+- id: c-traces-sink
+  from: decision-traces.out
+  to: trace-sink.in
+  kind: stream
+  protocol: kafka
+- id: c-sink-table
+  from: trace-sink.out
+  to: decisions-table.in
+  kind: batch
+  protocol: s3
+- id: c-table-dash
+  from: decisions-table.out
+  to: routing-dashboard.in
+  kind: query
+  protocol: sql
+- id: c-trim-traces
+  from: trace-trim.out
+  to: decision-traces.in
+  kind: batch
+  protocol: kafka
+- id: c-plugin-audit
+  from: route-plugin.out
+  to: route-audit.in
+  kind: stream
+  protocol: http
+- id: c-runbooks-sessions
+  from: platform-runbooks.out
+  to: pi-sessions.in
+  kind: query
+  protocol: http
+- id: c-chat-sessions
+  from: platform-chat.out
+  to: pi-sessions.in
+  kind: query
+  protocol: websocket
+- id: c-ci-sessions
+  from: ci-evals.out
+  to: pi-sessions.in
+  kind: batch
+  protocol: file
+- id: c-plugin-router
+  from: route-plugin.out
+  to: policy-router.tasks_in
+  kind: query
+  protocol: http
+- id: c-router-llm
+  from: policy-router.requests_out
+  to: llm-api.requests_in
+  kind: query
+  protocol: rest
+- id: c-llm-router
+  from: llm-api.responses_out
+  to: policy-router.responses_in
+  kind: query
+  protocol: rest

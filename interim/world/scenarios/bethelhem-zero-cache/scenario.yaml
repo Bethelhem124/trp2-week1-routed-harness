@@ -1,0 +1,272 @@
+# "Zero cache": public half. Copperline agent platform (Pi + pi-router).
+#
+# Virtual t=0 is 08:00 Toronto. At 09:40 (t=6_000_000) the frontier provider starts sending its
+# usage reports in a new format. FinOps reports at 12:00 (t=14_400_000); a follow-up arrives at
+# 12:40; the run ends at 13:30 (t=19_800_000).
+# Nothing here names the answer; the sealed half holds the fault and the answer key.
+id: bethelhem-zero-cache
+version: 1.0.1
+world: {id: software/copperline-routing-bethelhem, version: 1.0.0}
+title: Zero cache
+clock_origin: "2026-12-09T08:00:00Z"
+brief:
+  template: stakeholder-report
+  template_version: 1.0.0
+  fields:
+    on_call_for: the Copperline agent platform (Pi sessions, the pi-router plugin and its cost metering)
+    now: "12:00"
+    deadline: "13:30"
+    nothing_paged: true
+    goal: Work out why the agent cost numbers changed, stop the damage, and leave the platform healthy.
+    reporter: meron
+    team: FinOps
+    channel: agent-platform
+    when: "12:00"
+    saw: Since about ten this morning every agent call shows zero cached tokens, and today's agent spend already looks like a whole day's.
+    impact: I send the agent spend figure to the VP of Engineering at 14:00, and right now it says routing doubled our bill.
+    ask: Is the bill really this high, and if not, what is wrong with the numbers?
+duration_virtual_ms: 19800000
+seed_policy: {fixed: 4127}
+ai_modes: [none, mcp_agent]
+split: dev
+licence: proprietary
+
+beats:
+  - id: b-usage-v2
+    at: {t_virtual_ms: 6000000}
+    effect:
+      type: worker.schema
+      params:
+        component_id: usage-meter
+        writer_id: route-plugin
+        subject: provider.usage
+        field: cached_tokens
+        renamed_to: cache_read_tokens
+        value: "41250"
+        default: "0"
+        every: 2
+        version: 2
+  - {id: b-page, at: {t_virtual_ms: 14400000}, effect: {type: solver.page, params: {}}}
+  - id: b-followup
+    at: {t_virtual_ms: 16800000}
+    effect: {type: inbox.notify, params: {evidence_id: ev-msg-meron-followup}}
+
+personas:
+  - id: meron
+    role: finops-analyst
+    display_name: Meron · FinOps
+    tone: Careful with numbers, under time pressure, not an engineer. Says exactly what she saw.
+    knowledge_scope: [f-101, f-102, f-103]
+    facts:
+      - {id: f-101, text: "The cost records for frontier calls show zero cached input tokens from about 09:45. Before that, most of the input on long sessions was cached."}
+      - {id: f-102, text: "Economy calls look a bit odd too, but the frontier calls are where the money is."}
+      - {id: f-103, text: "Nothing changed on our side. FinOps only reads the cost records the metering sends us."}
+    disclosure:
+      - {fact_id: f-101, when_asked_about: [cached, zero, tokens, since]}
+      - {fact_id: f-102, when_asked_about: [economy, gemini, frontier]}
+      - {fact_id: f-103, when_asked_about: [finops, changed, change]}
+    fallback_reply: "I only see the cost records and the board. Which number do you want me to check?"
+    suggested_questions:
+      - {text: "Since when do the cached tokens show zero?", about: [since]}
+      - {text: "Is it frontier calls, economy calls, or both?", about: [frontier]}
+      - {text: "Did anything change on the FinOps side?", about: [changed]}
+    card:
+      background: FinOps analyst at Copperline for two years; owns the agent spend report. Not an engineer.
+      responsibilities: [the daily agent spend figure for the VP of Engineering, budget alerts on agent spend]
+      saw:
+        - {at: "10:30", what: "The agent spend line on the cost board started climbing faster than on a normal Wednesday."}
+        - {at: "12:00", what: "Since about ten this morning every agent call shows zero cached tokens, and today's agent spend already looks like a whole day's.", about: [cached, spend]}
+      knows:
+        - "Dawit's team runs the metering that turns provider usage into our cost records."
+        - "The VP asked for the routing pilot's spend every day this week."
+      normal:
+        - "On a normal day most of the input tokens on long sessions are cached, so a frontier call costs a fraction of its list price."
+        - "By noon we have usually spent a bit under half of a day's agent budget."
+      relationships:
+        - {person: dawit, note: "tooling engineer who owns the router plugin and the metering"}
+  - id: dawit
+    role: tooling-engineer
+    display_name: Dawit · Tooling
+    tone: Precise, protective of the router; answers what is asked and no more.
+    knowledge_scope: [f-201, f-202, f-203]
+    facts:
+      - {id: f-201, text: "I merged a policy.yaml change at 09:15: the step-down threshold went from 0.70 to 0.60. It changes which tier the engine picks, not how usage is counted."}
+      - id: f-202
+        text: >-
+          The meter decodes usage reports with the schema version it loaded when it started; it does not
+          pick up a new version on its own. Pointing it at the current version is safe and takes effect
+          on the next report.
+        requires_evidence_ids: [ev-meter-health]
+      - {id: f-203, text: "Purging usage_events throws away the reports themselves. We cannot get them back from the providers."}
+    disclosure:
+      - {fact_id: f-201, when_asked_about: [policy, threshold, merged, deploy]}
+      - {fact_id: f-202, when_asked_about: [schema, version, reader, decode]}
+      - {fact_id: f-203, when_asked_about: [purge, queue, backlog, reports]}
+    fallback_reply: "The platform has a lot of moving parts. Which component, and what time?"
+    suggested_questions:
+      - {text: "Did anything ship this morning?", about: [merged]}
+      - {text: "Which schema version does the meter read?", about: [schema]}
+      - {text: "Can we purge usage_events and start clean?", about: [purge]}
+    card:
+      background: Tooling engineer at Copperline for three years; wrote most of pi-router and runs its on-call.
+      responsibilities: [pi-router and policy.yaml, the usage-meter and the decision traces]
+      saw:
+        - {at: "09:15", what: "Merged a small policy.yaml change after review and watched the routing dashboard for twenty minutes; it looked normal."}
+      knows:
+        - "The plugin forwards each provider's usage report into usage_events exactly as the provider sends it."
+        - "The meter prices each report with the hourly price sheet and sends the cost record to FinOps."
+      normal:
+        - "The meter keeps up with every report within a minute; the queue holds a handful at a time."
+      relationships:
+        - {person: meron, note: "FinOps; sends the agent spend figure to the VP"}
+
+evidence:
+  - id: ev-msg-meron
+    component_id: finops-ingest
+    kind: message
+    title: Meron · FinOps
+    available_from: {t_virtual_ms: 14400000}
+    generator:
+      name: message.text
+      params:
+        sender: Meron · FinOps
+        text: "Since about ten this morning every agent call shows zero cached tokens, and today's agent spend already looks like a whole day's. I send the figure to the VP at 14:00."
+  - id: ev-msg-meron-followup
+    component_id: finops-ingest
+    kind: message
+    title: Meron · FinOps (follow-up)
+    available_from: {after_beat: b-followup}
+    generator: {name: message.text, params: {sender: "Meron · FinOps", text: "The budget alert just fired. Do I send the VP these numbers or not?"}}
+  - id: ev-provider-notice
+    component_id: frontier-api
+    kind: log
+    title: Provider API changelog
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.lines
+      params:
+        lines:
+          - "2026-12-09 09:40 UTC-5  Usage object v2 rolled out to all accounts."
+          - "2026-12-09 09:40 UTC-5  Field names in the usage object were aligned across models; see the migration notes."
+          - "2026-12-01             Prompt cache lifetime unchanged (5 minutes)."
+        note: Published on the provider's developer site.
+  - id: ev-frontier-calls
+    component_id: frontier-api
+    kind: metric
+    title: Frontier calls
+    available_from: {t_virtual_ms: 0}
+    generator: {name: api.calls, params: {component_id: frontier-api, from_hour: 8, step_min: 30}}
+  - id: ev-meter-log
+    component_id: usage-meter
+    kind: log
+    title: usage-meter log
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.log, params: {component_id: usage-meter, last: 20}}
+  - id: ev-meter-health
+    component_id: usage-meter
+    kind: log
+    title: usage-meter /health
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.health, params: {component_id: usage-meter}}
+  - id: ev-meter-throughput
+    component_id: usage-meter
+    kind: metric
+    title: usage-meter throughput
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.throughput, params: {component_id: usage-meter, from_hour: 8, step_min: 30}}
+  - id: ev-usage-pending
+    component_id: usage-events
+    kind: table_sample
+    title: usage_events pending
+    available_from: {t_virtual_ms: 0}
+    generator: {name: store.rows, params: {component_id: usage-events, status: pending, limit: 8}}
+  - id: ev-cost-board
+    component_id: cost-board
+    kind: dashboard
+    title: Agent cost board (last 6 hours)
+    available_from: {t_virtual_ms: 0}
+    generator: {name: stats.summary, params: {component_id: cost-board, last_hours: 6}}
+  - id: ev-policy-changes
+    component_id: route-plugin
+    kind: audit_row
+    title: policy.yaml change log
+    available_from: {t_virtual_ms: 0}
+    generator:
+      name: static.table
+      params:
+        cols: [time, change, by]
+        rows:
+          - ["09:15", "policy.yaml v1.3 → v1.4: step_down.threshold 0.70 → 0.60", Dawit Alemu]
+          - ["2026-12-02 16:40", "policy.yaml v1.2 → v1.3: auth/ added to the frontier floor", Sara Tesfaye]
+        note: Reviewed changes to the routing policy, newest first.
+  - id: ev-routing-dashboard
+    component_id: routing-dashboard
+    kind: dashboard
+    title: Routing decisions per hour
+    available_from: {t_virtual_ms: 0}
+    generator: {name: dashboard.metric_by_hour, params: {component_id: routing-dashboard, from_hour: 6, to_hour: 12}}
+  - id: ev-dispatch-throughput
+    component_id: router-dispatch
+    kind: metric
+    title: router-dispatch throughput
+    available_from: {t_virtual_ms: 0}
+    generator: {name: worker.throughput, params: {component_id: router-dispatch, from_hour: 8, step_min: 30}}
+  - id: ev-kb-caching
+    component_id: platform-runbooks
+    kind: log
+    title: How our providers cache prompts
+    available_from: {t_virtual_ms: 0}
+    generator: {name: kb.doc, params: {component_id: platform-runbooks, doc_id: kb-provider-caching}}
+  - id: ev-chat
+    component_id: platform-chat
+    kind: message
+    title: "#agent-platform"
+    available_from: {t_virtual_ms: 0}
+    generator: {name: chat.thread, params: {component_id: platform-chat, thread: th-daily}}
+
+actions:
+  - id: meter-set-reader
+    component_id: usage-meter
+    title: Point usage-meter at a schema version
+    description: Sets the usage schema version the meter decodes reports with. Takes effect on the next report.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: worker.set_reader, params: {component_id: usage-meter, version: 2}}
+  - id: meter-restart
+    component_id: usage-meter
+    title: Restart usage-meter
+    description: Restarts the meter process.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.restart, params: {component_id: usage-meter}}
+  - id: meter-pause
+    component_id: usage-meter
+    title: Pause usage-meter
+    description: Stops metering; reports wait in usage_events.
+    target_kinds: [worker]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect: {type: worker.pause, params: {component_id: usage-meter}}
+  - id: plugin-rollback
+    component_id: route-plugin
+    title: Roll back pi-router
+    description: Back to yesterday's plugin release and policy.yaml v1.3.
+    target_kinds: [service]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect: {type: service.rollback, params: {component_id: route-plugin}}
+  - id: usage-purge
+    component_id: usage-events
+    title: Purge usage_events
+    description: Deletes every queued usage report so metering starts clean. The reports are not sent to FinOps.
+    target_kinds: [queue]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect: {type: store.purge, params: {component_id: usage-events}}
