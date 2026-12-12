@@ -1,0 +1,156 @@
+{
+    "schema_version": 1,
+    "id": "2f56af79-7032-4696-92b7-0f876b5d43f2",
+    "task_name": "swe-rebench/copier-org__copier-2646",
+    "trial_name": "copier-org__copier-2646__NGAzvv9",
+    "trial_uri": "file:///home/smc/trp2/jobs/Best2_copier-2646/copier-org__copier-2646__NGAzvv9",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "copier-org__copier-2646",
+        "ref": "latest"
+    },
+    "source": null,
+    "task_checksum": "4bee14f80da5327e02eb8c2d20117510127b29725a52c2972518605e9b3b0cdb",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/copier-org__copier-2646",
+            "ref": "latest",
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "copier-org__copier-2646__NGAzvv9",
+        "trials_dir": "/home/smc/trp2/jobs/Best2_copier-2646",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": "google/trp2-router",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.10.0"
+            },
+            "env": {
+                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "TRP2_ROUTER_SKIP": "openrouter"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": [
+                {
+                    "type": "bind",
+                    "source": "/home/smc/trp2/repo/plugin/trp2-router",
+                    "target": "/root/.pi/agent/extensions/trp2-router",
+                    "read_only": true
+                },
+                {
+                    "type": "bind",
+                    "source": "/home/smc/trp2/repo/plugin/trp2-router",
+                    "target": "/tmp/harbor-pi-agent/extensions/trp2-router",
+                    "read_only": true
+                }
+            ],
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "6bb349e7-21f4-4fa4-9844-8397dd93e325",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.10.0",
+        "model_info": {
+            "name": "google/trp2-router",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 138810,
+        "n_cache_tokens": 83462,
+        "n_output_tokens": 1450,
+        "cost_usd": 0.018098549999999998,
+        "model_usage": {
+            "google/trp2-router": {
+                "n_input_tokens": 138810,
+                "n_cache_tokens": 83462,
+                "n_output_tokens": 1450,
+                "cost_usd": 0.018098549999999998
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-12T11:42:28.547723Z",
+    "finished_at": "2026-12-12T11:45:02.696148Z",
+    "environment_setup": {
+        "started_at": "2026-12-12T11:42:28.707402Z",
+        "finished_at": "2026-12-12T11:42:35.210901Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-12T11:42:35.210958Z",
+        "finished_at": "2026-12-12T11:44:09.436188Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-12T11:44:09.437248Z",
+        "finished_at": "2026-12-12T11:44:37.017930Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-12T11:44:37.554306Z",
+        "finished_at": "2026-12-12T11:44:58.497837Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}
