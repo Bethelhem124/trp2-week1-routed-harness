@@ -15,7 +15,16 @@ from datetime import datetime
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 POLICY = json.load(open(os.path.join(ROOT, "plugin", "trp2-router", "policy.json")))
-HELDOUT = [l.split("`")[1] for l in open(os.path.join(ROOT, "HELDOUT.md")) if l.count("`") >= 2]
+HELDOUT = [l.split("`")[1] for l in open(os.path.join(ROOT, "HELDOUT.md")) if l[:1].isdigit() and l.count("`") >= 2]
+
+
+def canonical(job):
+    """Map a job folder name to its config. Early harness/setup runs are 'pilot'."""
+    head = job.split("_", 1)[0]
+    if head in ("B", "B-flashlite", "Best", "Best2", "Best3"):
+        return "pilot"
+    base = head.split("-", 1)[0]
+    return base if base in ("A", "B", "Best") else "pilot"
 
 
 def prices():
@@ -131,7 +140,7 @@ def main(runs_dir):
         if not os.path.isdir(job):
             continue
         name = os.path.basename(job)
-        cfg = name.split("_", 1)[0]
+        cfg = canonical(name)
         for trial in sorted(glob.glob(os.path.join(job, "*"))):
             if os.path.isdir(trial) and (os.path.exists(os.path.join(trial, "result.json")) or os.path.isdir(os.path.join(trial, "agent"))):
                 task = next((h for h in HELDOUT if os.path.basename(trial).startswith(h[:20])), os.path.basename(trial))
@@ -153,11 +162,14 @@ def main(runs_dir):
               f"{r['input']} | {r['cache_read']} | {r['output']} | {'-' if hit is None else f'{hit:.1%}'} | ${r['ref_usd']:.4f} | ${r['ref_simple_usd']:.4f} | "
               f"{'-' if med is None else f'{med:.1f}'} | {'-' if r['wall_s'] is None else f'{r['wall_s']:.0f}'} |")
 
-    print("\n## Per config\n")
+    print("\n_Config labels: **A** = routing off, pinned to the high tier; **B** = routing off, pinned to the low tier; **Best** = routing on; **pilot** = harness/setup runs before the held-out comparison (see FAILURES.md section A). `n/a` = the run died before the verifier (network, npm, setup timeout) and is not counted._\n")
+    print("\n## Per config (valid runs only: the verifier ran)\n")
     print("| Config | Runs | Passed | Pass rate | Ref. cost total | Ref. cost per passed task | Cache hit | Switches |")
     print("|---|---|---|---|---|---|---|---|")
-    for cfg in sorted({r["config"] for r in rows}):
-        rs = [r for r in rows if r["config"] == cfg]
+    for cfg in ["A", "B", "Best"]:
+        rs = [r for r in rows if r["config"] == cfg and r["reward"] is not None]
+        if not rs:
+            print(f"| {cfg} | 0 | - | - | - | - | - | - |"); continue
         n = len(rs); p = sum(1 for r in rs if (r["reward"] or 0) >= 1)
         cost = sum(r["ref_usd"] for r in rs)
         inp = sum(r["input"] for r in rs); cr = sum(r["cache_read"] for r in rs)
@@ -165,10 +177,7 @@ def main(runs_dir):
               f"{'-' if not (inp + cr) else f'{cr / (inp + cr):.1%}'} | {sum(r['switches'] for r in rs)} |")
 
     print("\n## Coverage: held-out task x config\n")
-    cfgs = sorted({r["config"] for r in rows}) or ["A", "B", "Best"]
-    for c in ("A", "B", "Best"):
-        if c not in cfgs:
-            cfgs.append(c)
+    cfgs = ["A", "B", "Best"]
     print("| Task | " + " | ".join(cfgs) + " |")
     print("|---|" + "---|" * len(cfgs))
     for h in HELDOUT:

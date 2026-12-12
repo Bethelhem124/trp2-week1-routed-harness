@@ -2,9 +2,9 @@
 
 Everything below is a place where my submission is weaker than the brief asks. Each gap has its evidence.
 
-## 1. Config A (Pi pinned to the strongest model) was not run on the held-out tasks
+## 1. Config A is pinned to Gemini 3.8 Flash, not Hydrogen
 - **Why:** Gemini 4 Hydrogen's free tier is **5 requests/min and 20 requests/day** (AI Studio rate-limit page, 2026-12-12, screenshot in `evidence/`). One SWE-rebench task takes 25–50 model calls (runs B_copier-2646: 50+, Best3: 27). A full A run is impossible at $0. My budget is $0.
-- **What I did instead:** the high tier is used only where the router steps up. RESULTS compares Best with B. Best's pass/fail against A on the same tasks is **unknown**, and CLAIMS makes no claim about it.
+- **What I did instead:** A = the same plugin with routing off, pinned to the high tier (`TRP2_ROUTER_OFF=1 TRP2_ROUTER_PIN=high`). Hydrogen's daily quota was already used up, so the high tier resolved to its fallback, **Gemini 3.8 Flash**. So A is "pinned to the strongest model I could call today", not the strongest model in the policy. Some A runs died before the verifier (network/npm, FAILURES B) and were retried once by `scripts/run_missing.sh`. - **A is not a valid quality baseline.** In the A runs from 19:29 onward, every call to Gemini 3.8 Flash returned an error (copier 5 of 6, ytmusicapi 4/4, fusesoc 4/4, hermes 4/4). The free quota for 3.8 Flash had been used up earlier the same day, by the Best runs' step-ups and the first A run (pyinfra, 10 calls). Pi stopped after its retries and the verifier scored the untouched repo. So A's 0/5 measures quota exhaustion. CLAIMS 11 makes no claim about routing vs A.
 
 ## 2. Today's runs use two models from ONE provider (Google)
 - **Why:** the planned lower tier was Nemotron 3 Ultra via OpenRouter `:free`. Its free quota is **50 requests/day**. One task (run `B_copier-2646`, Pi 0.85.1) used all 50 and got `429 free-models-per-day` (reset 00:00 UTC = 03:00 EAT, after the deadline; the error is in that run's `pi.txt`).
@@ -38,3 +38,9 @@ All four are in FAILURES.md with what I changed.
 
 ## 9. Sub-task detection is a heuristic
 - Phases come from tool names and test-command keywords (`pytest`, `tox`, ...). A repo whose tests run any other way is classed as "explore".
+
+## 10. Unstable home internet
+- Between 16:04 and 16:06 EAT the connection dropped (DNS failures). Several runs died before the agent started, and some `npm install` steps failed. These runs are kept in `runs/` and shown as `n/a` in RESULTS. Each was re-run where time allowed.
+
+## 11. Job names do not equal plugin versions
+- `Best-v11_pyinfra...` started after policy 1.2.0 was installed, so it ran 1.2.0 (its trace's `startup` record says so). Trust the `policy_version` in each trace, not the job-name tag.

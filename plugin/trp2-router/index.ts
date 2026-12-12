@@ -5,6 +5,7 @@
 //
 // Visibility:  /route [status|on|off|engine rules|engine score]   (interactive)
 //              TRP2_ROUTER_OFF=1          off switch (always the default tier, still logged)
+//              TRP2_ROUTER_PIN=high|low   with OFF: pin that tier (baselines A and B)
 //              TRP2_ROUTER_ENGINE=score   swap engine without editing the policy
 //              TRP2_ROUTER_SKIP=openrouter  treat a provider as blocked from the start
 // Traces:      <log dir>/decisions.jsonl  one record per routing decision and per response
@@ -140,7 +141,10 @@ export default function (pi: ExtensionAPI) {
       let errorKind: string | undefined;
 
       if (!enabled) {
-        tier = policy.default_tier; reasons.push("router_off");
+        // Off: no routing. TRP2_ROUTER_PIN=high|low picks the pinned tier (baseline A = high, B = low).
+        const pin = process.env.TRP2_ROUTER_PIN;
+        tier = pin === "high" || pin === "low" ? pin : policy.default_tier;
+        reasons.push(pin ? `router_off_pinned_${tier}` : "router_off");
         // Off = no routing, but the same rate-limit infrastructure (back-off after a per-minute 429).
         if (request.reason === "retry" && request.failed && classifyError(request.failed.message?.errorMessage) === "rate_limit") {
           const retryS = Number((/retry in ([\d.]+)s/i.exec(String(request.failed.message?.errorMessage)) ?? [])[1] ?? 60);

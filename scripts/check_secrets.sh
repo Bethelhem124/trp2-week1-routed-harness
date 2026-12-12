@@ -7,7 +7,7 @@ hits=$(grep -rIlE 'AIza[0-9A-Za-z_-]{30,}|AQ\.[0-9A-Za-z_-]{30,}|sk-or-v1-[0-9a-
 for v in GEMINI_API_KEY OPENROUTER_API_KEY; do
   val="${!v:-}"
   if [ -n "$val" ]; then
-    more=$(grep -rIlF -- "$val" --exclude-dir=.git . || true)
+    more=$(grep -rIlF --exclude-dir=.git -- "$val" . || true)
     hits="$hits $more"
   fi
 done
