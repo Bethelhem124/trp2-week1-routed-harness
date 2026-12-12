@@ -1,0 +1,23 @@
+{
+  "policy_version": "1.2.0",
+  "engine": "rules",
+  "enabled": false,
+  "calls": 2,
+  "switches": 0,
+  "errors": 2,
+  "by_model": {
+    "google/gemini-3.8-flash": {
+      "calls": 2,
+      "input": 0,
+      "output": 0,
+      "cacheRead": 0,
+      "cacheWrite": 0,
+      "ref_cost_usd": 0,
+      "ref_cost_simple_usd": 0
+    }
+  },
+  "actual_spend_usd": 0,
+  "prices_checked": "2026-12-12 (USD per 1M tokens; Google AI Studio pricing page and OpenRouter model page; Pi 1.10.0 catalog agrees for Google models)",
+  "policy_file": "/root/.pi/agent/extensions/trp2-router/policy.json",
+  "trace": "/logs/agent/trp2-router/decisions.jsonl"
+}

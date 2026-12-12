@@ -1,0 +1,155 @@
+{
+    "schema_version": 1,
+    "id": "5e3b381f-0c32-455f-af55-00457e9038c6",
+    "task_name": "swe-rebench/sigma67__ytmusicapi-909_interface",
+    "trial_name": "sigma67__ytmusicapi-909_interfac__zowXK69",
+    "trial_uri": "file:///home/smc/trp2/jobs/A-v12_sigma67__ytmusicapi-909_interface/sigma67__ytmusicapi-909_interfac__zowXK69",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "sigma67__ytmusicapi-909_interface",
+        "ref": "latest"
+    },
+    "source": null,
+    "task_checksum": "30375d64af3679e013b1a8aa5e2862d695bb9db11168fa223ba85e745ee5c5ae",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/sigma67__ytmusicapi-909_interface",
+            "ref": "latest",
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "sigma67__ytmusicapi-909_interfac__zowXK69",
+        "trials_dir": "/home/smc/trp2/jobs/A-v12_sigma67__ytmusicapi-909_interface",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": 3.0,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": "google/trp2-router",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.10.0"
+            },
+            "env": {
+                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "TRP2_ROUTER_SKIP": "openrouter",
+                "TRP2_ROUTER_OFF": "1",
+                "TRP2_ROUTER_PIN": "high"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": [
+                {
+                    "type": "bind",
+                    "source": "/home/smc/trp2/repo/plugin/trp2-router",
+                    "target": "/root/.pi/agent/extensions/trp2-router",
+                    "read_only": true
+                }
+            ],
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "c41e2352-2f16-453e-a93b-8e364dc4fb94",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.10.0",
+        "model_info": {
+            "name": "google/trp2-router",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 0,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 0,
+        "cost_usd": null,
+        "model_usage": {
+            "google/trp2-router": {
+                "n_input_tokens": 0,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 0,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": null,
+    "verifier_environment_mode": "shared",
+    "exception_info": {
+        "exception_type": "CancelledError",
+        "exception_message": "",
+        "exception_traceback": "Traceback (most recent call last):\n  File \"/home/smc/.local/share/uv/tools/harbor/lib/python3.14/site-packages/harbor/trial/trial.py\", line 617, in run\n    await self._run()\n  File \"/home/smc/.local/share/uv/tools/harbor/lib/python3.14/site-packages/harbor/trial/single_step.py\", line 41, in _run\n    await self._run_agent()\n  File \"/home/smc/.local/share/uv/tools/harbor/lib/python3.14/site-packages/harbor/trial/single_step.py\", line 77, in _run_agent\n    await self._run_agent_phase(\n    ...<5 lines>...\n    )\n  File \"/home/smc/.local/share/uv/tools/harbor/lib/python3.14/site-packages/harbor/trial/trial.py\", line 800, in _run_agent_phase\n    await wait_for_real_time(\n    ...<6 lines>...\n    )\n  File \"/home/smc/.local/share/uv/tools/harbor/lib/python3.14/site-packages/harbor/trial/deadline.py\", line 56, in wait_for_real_time\n    result = await aw\n             ^^^^^^^^\n  File \"/home/smc/.local/share/uv/tools/harbor/lib/python3.14/site-packages/harbor/agents/installed/base.py\", line 202, in wrapper\n    return await fn(self, instruction, *args, **kwargs)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/smc/.local/share/uv/tools/harbor/lib/python3.14/site-packages/harbor/agents/installed/pi.py\", line 558, in run\n    await self.exec_as_agent(\n    ...<24 lines>...\n    )\n  File \"/home/smc/.local/share/uv/tools/harbor/lib/python3.14/site-packages/harbor/agents/installed/base.py\", line 1126, in exec_as_agent\n    return await self._exec(\n           ^^^^^^^^^^^^^^^^^\n        environment, command, env=env, cwd=cwd, timeout_sec=timeout_sec\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    )\n    ^\n  File \"/home/smc/.local/share/uv/tools/harbor/lib/python3.14/site-packages/harbor/agents/installed/base.py\", line 1077, in _exec\n    result = await environment.exec(\n             ^^^^^^^^^^^^^^^^^^^^^^^\n    ...<5 lines>...\n    )\n    ^\n  File \"/home/smc/.local/share/uv/tools/harbor/lib/python3.14/site-packages/harbor/environments/docker/docker.py\", line 1407, in exec\n    return await self._compose_exec(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<6 lines>...\n    )\n    ^\n  File \"/home/smc/.local/share/uv/tools/harbor/lib/python3.14/site-packages/harbor/environments/docker/docker.py\", line 1484, in _compose_exec\n    return await self._run_docker_compose_command(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<4 lines>...\n    )\n    ^\n  File \"/home/smc/.local/share/uv/tools/harbor/lib/python3.14/site-packages/harbor/environments/docker/docker.py\", line 801, in _run_docker_compose_command\n    result = await self._collect_buffered_output(\n             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n    ...<3 lines>...\n    )\n    ^\n  File \"/home/smc/.local/share/uv/tools/harbor/lib/python3.14/site-packages/harbor/environments/docker/docker.py\", line 831, in _collect_buffered_output\n    stdout_bytes, stderr_bytes = await process.communicate(input=stdin_data)\n                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/asyncio/subprocess.py\", line 201, in communicate\n    stdin, stdout, stderr = await tasks.gather(stdin, stdout, stderr)\n                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/asyncio/subprocess.py\", line 181, in _read_stream\n    output = await stream.read()\n             ^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/asyncio/streams.py\", line 723, in read\n    block = await self.read(self._limit)\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/usr/lib/python3.14/asyncio/streams.py\", line 730, in read\n    await self._wait_for_data('read')\n  File \"/usr/lib/python3.14/asyncio/streams.py\", line 539, in _wait_for_data\n    await self._waiter\nasyncio.exceptions.CancelledError\n",
+        "occurred_at": "2026-12-12T13:52:20.381124Z",
+        "policy": {
+            "should_retry": false,
+            "should_grade": false,
+            "has_valid_reward": false
+        }
+    },
+    "started_at": "2026-12-12T13:48:11.721333Z",
+    "finished_at": "2026-12-12T13:52:22.672952Z",
+    "environment_setup": {
+        "started_at": "2026-12-12T13:48:11.912064Z",
+        "finished_at": "2026-12-12T13:48:21.524664Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-12T13:48:21.524852Z",
+        "finished_at": "2026-12-12T13:50:57.149699Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-12T13:50:57.163847Z",
+        "finished_at": "2026-12-12T13:52:20.203940Z"
+    },
+    "verifier": null,
+    "step_results": null,
+    "reward_valid": false
+}

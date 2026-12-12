@@ -1,0 +1,82 @@
+Updated 0 paths from 381a569
+ImportError while loading conftest '/testbed/tests/conftest.py'.
+tests/conftest.py:18: in <module>
+    from .helpers import Spawn
+tests/helpers.py:22: in <module>
+    import copier
+copier/__init__.py:9: in <module>
+    from . import _main
+copier/_main.py:47: in <module>
+    from ._subproject import Subproject
+copier/_subproject.py:16: in <module>
+    from ._template import Template
+copier/_template.py:183: in <module>
+    @dataclass
+     ^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/dataclasses.py:313: in dataclass
+    return create_dataclass if _cls is None else create_dataclass(_cls)
+                                                 ^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/dataclasses.py:310: in create_dataclass
+    _pydantic_dataclasses.complete_dataclass(cls, config_wrapper, raise_errors=False)
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_dataclasses.py:165: in complete_dataclass
+    schema = gen_schema.generate_schema(cls)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:744: in generate_schema
+    schema = self._generate_schema_inner(obj)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:1043: in _generate_schema_inner
+    return self.match_type(obj)
+           ^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:1157: in match_type
+    return self._dataclass_schema(obj, None)  # pyright: ignore[reportArgumentType]
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:1916: in _dataclass_schema
+    args = sorted(
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:1917: in <genexpr>
+    (self._generate_dc_field_schema(k, v, decorators) for k, v in fields.items()),
+     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:1263: in _generate_dc_field_schema
+    schema, metadata = self._common_field_schema(name, field_info, decorators)
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:1299: in _common_field_schema
+    schema = self._apply_annotations(
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2252: in _apply_annotations
+    schema = get_inner_schema(source_type)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_schema_generation_shared.py:83: in __call__
+    schema = self._handler(source_type)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:2231: in inner_handler
+    schema = self._generate_schema_inner(obj)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:1043: in _generate_schema_inner
+    return self.match_type(obj)
+           ^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:1161: in match_type
+    return self._match_generic_type(obj, origin)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:1184: in _match_generic_type
+    return self._union_schema(obj)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:1344: in _union_schema
+    choices.append(self.generate_schema(arg))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:744: in generate_schema
+    schema = self._generate_schema_inner(obj)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:1043: in _generate_schema_inner
+    return self.match_type(obj)
+           ^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:1165: in match_type
+    return self._unknown_type_schema(obj)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+/opt/conda/envs/testbed/lib/python3.13/site-packages/pydantic/_internal/_generate_schema.py:674: in _unknown_type_schema
+    raise PydanticSchemaGenerationError(
+E   pydantic.errors.PydanticSchemaGenerationError: Unable to generate pydantic-core schema for <class 'tempfile.TemporaryDirectory'>. Set `arbitrary_types_allowed=True` in the model_config to ignore this error or implement `__get_pydantic_core_schema__` on your type to fully support it.
+E
+E   If you got this error by calling handler(<some type>) within `__get_pydantic_core_schema__` then you likely need to call `handler.generate_schema(<some type>)` since we do not call `__get_pydantic_core_schema__` on `<some type>` otherwise to avoid infinite recursion.
+E
+E   For further information visit https://errors.pydantic.dev/2.13/u/schema-for-unknown-type
+Updated 1 path from 381a569
+SWE-rebench results:
+FAILED

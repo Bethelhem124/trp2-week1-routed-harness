@@ -1,0 +1,152 @@
+{
+    "schema_version": 1,
+    "id": "84a10c76-3952-4660-8474-304b25bff301",
+    "task_name": "swe-rebench/olofk__fusesoc-776_interface",
+    "trial_name": "olofk__fusesoc-776_interface__LPkCjAP",
+    "trial_uri": "file:///home/smc/trp2/jobs/B-v12_olofk__fusesoc-776_interface/olofk__fusesoc-776_interface__LPkCjAP",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "olofk__fusesoc-776_interface",
+        "ref": "latest"
+    },
+    "source": null,
+    "task_checksum": "62fd9c4efc2c3c01c38d0979f9adb8bede0d9e3dc71062e894c2938b39ad8833",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/olofk__fusesoc-776_interface",
+            "ref": "latest",
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "olofk__fusesoc-776_interface__LPkCjAP",
+        "trials_dir": "/home/smc/trp2/jobs/B-v12_olofk__fusesoc-776_interface",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": 3.0,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "pi",
+            "import_path": null,
+            "model_name": "google/trp2-router",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.10.0"
+            },
+            "env": {
+                "GEMINI_API_KEY": "${GEMINI_API_KEY}",
+                "TRP2_ROUTER_SKIP": "openrouter",
+                "TRP2_ROUTER_OFF": "1",
+                "TRP2_ROUTER_PIN": "low"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": [
+                {
+                    "type": "bind",
+                    "source": "/home/smc/trp2/repo/plugin/trp2-router",
+                    "target": "/root/.pi/agent/extensions/trp2-router",
+                    "read_only": true
+                }
+            ],
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "223671b9-74d2-42ab-9266-98aaaf3e7727",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi",
+        "version": "1.10.0",
+        "model_info": {
+            "name": "google/trp2-router",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 122233,
+        "n_cache_tokens": 41125,
+        "n_output_tokens": 3203,
+        "cost_usd": 0.026109624999999997,
+        "model_usage": {
+            "google/trp2-router": {
+                "n_input_tokens": 122233,
+                "n_cache_tokens": 41125,
+                "n_output_tokens": 3203,
+                "cost_usd": 0.026109624999999997
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 1.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-12T13:53:16.232540Z",
+    "finished_at": "2026-12-12T13:55:35.967400Z",
+    "environment_setup": {
+        "started_at": "2026-12-12T13:53:16.257840Z",
+        "finished_at": "2026-12-12T13:53:23.209375Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-12T13:53:23.209451Z",
+        "finished_at": "2026-12-12T13:54:49.424334Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-12T13:54:49.426105Z",
+        "finished_at": "2026-12-12T13:55:23.505738Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-12T13:55:24.022861Z",
+        "finished_at": "2026-12-12T13:55:31.808220Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}
