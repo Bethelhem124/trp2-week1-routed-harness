@@ -1,0 +1,133 @@
+{
+  "version": "1.2.0",
+  "enabled": true,
+  "engine": "rules",
+  "default_tier": "low",
+  "prices_checked": "2026-12-12 (USD per 1M tokens; Google AI Studio pricing page and OpenRouter model page; Pi 1.10.0 catalog agrees for Google models)",
+  "tiers": {
+    "low": {
+      "provider": "openrouter",
+      "model": "nvidia/nemotron-3-ultra-550b-a55b:free",
+      "thinking": "medium",
+      "price": {
+        "input": 0.25,
+        "output": 2.0,
+        "cache_read": 0.25,
+        "cache_write": 0.0
+      },
+      "fallback": {
+        "provider": "google",
+        "model": "gemini-3.1-flash-lite",
+        "thinking": "medium",
+        "price": {
+          "input": 0.25,
+          "output": 1.5,
+          "cache_read": 0.025,
+          "cache_write": 0.0
+        }
+      }
+    },
+    "high": {
+      "provider": "google",
+      "model": "gemini-4-hydrogen",
+      "thinking": "medium",
+      "price": {
+        "input": 1.5,
+        "output": 7.5,
+        "cache_read": 0.075,
+        "cache_write": 0.0
+      },
+      "fallback": {
+        "provider": "google",
+        "model": "gemini-3.8-flash",
+        "thinking": "medium",
+        "price": {
+          "input": 0.75,
+          "output": 3.75,
+          "cache_read": 0.075,
+          "cache_write": 0.0
+        }
+      }
+    }
+  },
+  "cache_ttl_seconds": {
+    "google": 300,
+    "openrouter": 300
+  },
+  "phase_tier": {
+    "start": "low",
+    "explore": "low",
+    "edit": "low",
+    "verify": "low",
+    "repair": "high"
+  },
+  "thinking_by_phase": {
+    "start": "medium",
+    "explore": "low",
+    "edit": "medium",
+    "verify": "low",
+    "repair": "high"
+  },
+  "step_up": {
+    "tool_error_streak": 2,
+    "test_fail_streak": 2,
+    "no_progress_calls": 12,
+    "repeat_call_streak": 2
+  },
+  "step_down": {
+    "clean_calls_on_high": 4,
+    "on_verify_pass": true
+  },
+  "min_dwell_calls": 2,
+  "switch_gate": {
+    "max_step_up_cost_usd": 0.1,
+    "step_down_horizon_calls": 5,
+    "expected_output_tokens": 800
+  },
+  "score": {
+    "weights": {
+      "bias": -2.0,
+      "tool_error_streak": 0.9,
+      "test_fail_streak": 1.2,
+      "calls_since_edit": 0.12,
+      "repeat_call_streak": 1.0,
+      "repair_phase": 1.0,
+      "clean_on_high": -0.5,
+      "verify_passed": -2.0
+    },
+    "up_threshold": 0.6,
+    "down_threshold": 0.35
+  },
+  "failover": {
+    "rate_limit": "fallback_or_other_tier",
+    "overloaded": "fallback_or_other_tier_after_1_retry",
+    "too_large": "other_provider"
+  },
+  "rate_limits": {
+    "google/gemini-3.1-flash-lite": {
+      "rpm": 15,
+      "tpm": 250000,
+      "note": "free tier TPM from the 429 message 2026-12-12; RPM assumed 15 (not yet read from the dashboard)"
+    },
+    "google/gemini-4-hydrogen": {
+      "rpm": 5,
+      "tpm": 250000,
+      "rpd": 20,
+      "note": "AI Studio free tier dashboard 2026-12-12"
+    },
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free": {
+      "rpm": 20,
+      "note": "OpenRouter free: 20 RPM, 50 RPD without credits"
+    },
+    "google/gemini-3.8-flash": {
+      "rpm": 10,
+      "tpm": 250000,
+      "note": "free tier; RPM assumed 10 (not read from the dashboard)"
+    }
+  },
+  "rate_safety": 0.85,
+  "unavailable_until": {
+    "google/gemini-4-hydrogen": "2026-12-13T08:00:00Z"
+  },
+  "unavailable_note": "Hydrogen free tier = 20 requests/day; used up by run Best-v11_copier-org__copier-2646 (daily 429 in its trace). Google resets at midnight Pacific = 08:00 UTC."
+}
